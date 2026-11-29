@@ -1,27 +1,20 @@
 import 'package:flutter/material.dart';
 
 import 'app/shop_app.dart';
-import 'core/network/api_client.dart';
-import 'features/admin/data/mock_admin_repository.dart';
-import 'features/auth/data/api_auth_repository.dart';
-import 'features/catalog/data/api_product_repository.dart';
+import 'core/api_client.dart';
+import 'features/admin/admin_service.dart';
+import 'features/auth/auth_service.dart';
+import 'features/catalog/product_service.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
 
-  final apiClient = ApiClient();
-  final authRepository = ApiAuthRepository(
-    apiClient.dio,
-    authInterceptor: apiClient.authInterceptor,
-  );
-  final productRepository = ApiProductRepository(apiClient.dio);
-  const adminRepository = MockAdminRepository();
-
+  final api = ApiClient();
   runApp(
     MyApp(
-      admin: adminRepository,
-      auth: authRepository,
-      products: productRepository,
+      auth: ApiAuthRepository(api.dio, authInterceptor: api.authInterceptor),
+      products: ApiProductRepository(api.dio),
+      admin: const MockAdminRepository(),
     ),
   );
 }
