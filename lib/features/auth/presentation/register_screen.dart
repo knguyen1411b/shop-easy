@@ -1,9 +1,11 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:shop_easy/app/app_dependencies.dart';
+import 'package:shop_easy/core/theme/shop_theme.dart';
 import 'package:shop_easy/core/widgets/app_notice.dart';
 
 import '../domain/auth_repository.dart';
+import '../domain/auth_validators.dart';
 import 'widgets/auth_form_style.dart';
 import 'widgets/auth_page.dart';
 
@@ -22,18 +24,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _confirmPasswordController = TextEditingController();
 
   late final _termsRecognizer = TapGestureRecognizer()
-    ..onTap = () =>
-        AppNotice.show(context, const Text('Mở Điều khoản dịch vụ'));
+    ..onTap = () => AppNotice.message(context, 'Mở Điều khoản dịch vụ');
   late final _privacyRecognizer = TapGestureRecognizer()
-    ..onTap = () =>
-        AppNotice.show(context, const Text('Mở Chính sách bảo mật'));
+    ..onTap = () => AppNotice.message(context, 'Mở Chính sách bảo mật');
 
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
   bool _agreeToTerms = false;
   bool _isLoading = false;
 
-  static const Color _primaryColor = Color(0xFF3755D9);
+  bool get _canSubmit =>
+      !_isLoading &&
+      _agreeToTerms &&
+      _nameController.text.trim().isNotEmpty &&
+      _emailController.text.trim().isNotEmpty &&
+      _passwordController.text.isNotEmpty &&
+      _confirmPasswordController.text.isNotEmpty;
 
   @override
   void dispose() {
@@ -46,84 +52,51 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
-  void _handleRegister() async {
+  Future<void> _handleRegister() async {
+    if (_isLoading) return;
     if (!_agreeToTerms) {
-      AppNotice.show(
+      AppNotice.message(
         context,
-        const Text('Vui lòng đồng ý với Điều khoản dịch vụ để tiếp tục'),
+        'Vui lòng đồng ý với Điều khoản dịch vụ để tiếp tục',
+      );
+      return;
+    }
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    setState(() => _isLoading = true);
+
+    try {
+      await AppDependencies.of(context).auth.register(
+        name: _nameController.text.trim(),
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
+      );
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      AppNotice.message(
+        context,
+        error is AuthFailure
+            ? error.message
+            : 'Không thể thực hiện. Vui lòng thử lại.',
       );
       return;
     }
 
-    if (_isLoading) return;
-    if (_formKey.currentState?.validate() ?? false) {
-      setState(() => _isLoading = true);
-
-      try {
-        await AppDependencies.of(context).auth.register(
-          name: _nameController.text.trim(),
-          email: _emailController.text.trim(),
-          password: _passwordController.text,
-        );
-      } catch (error) {
-        if (!mounted) return;
-        setState(() => _isLoading = false);
-        AppNotice.show(
-          context,
-          Text(
-            error is AuthFailure
-                ? error.message
-                : 'Không thể thực hiện. Vui lòng thử lại.',
-          ),
-        );
-        return;
-      }
-
-      if (!mounted) return;
-      setState(() => _isLoading = false);
-
-      AppNotice.show(
-        context,
-        const Row(
-          children: [
-            Icon(Icons.check_circle, color: Colors.white, size: 20),
-            SizedBox(width: 10),
-            Expanded(child: Text('Đăng ký tài khoản thành công!')),
-          ],
-        ),
-      );
-
-      Navigator.pop(context);
-    }
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+    AppNotice.success(context, 'Đăng ký tài khoản thành công!');
+    Navigator.pop(context);
   }
-
-  bool get _canSubmit =>
-      !_isLoading &&
-      _agreeToTerms &&
-      [
-        _nameController,
-        _emailController,
-        _passwordController,
-        _confirmPasswordController,
-      ].every((controller) => controller.text.trim().isNotEmpty);
 
   @override
   Widget build(BuildContext context) => AuthPage(
     title: 'Tạo tài khoản',
     description: 'Đăng ký để bắt đầu mua sắm cùng ShopEasy.',
-    footer: Wrap(
-      alignment: WrapAlignment.center,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        const Text(
-          'Đã có tài khoản?',
-          style: TextStyle(fontSize: 12, color: Color(0xFF666666)),
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Đăng nhập', style: TextStyle(fontSize: 12)),
-        ),
-      ],
+    footer: AuthFooterLink(
+      prompt: 'Đã có tài khoản?',
+      actionLabel: 'Đăng nhập',
+      onTap: () => Navigator.pop(context),
     ),
     child: Form(
       key: _formKey,
@@ -141,29 +114,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 'Họ và tên',
                 Icons.person_outline,
               ),
-              validator: (value) => value == null || value.trim().isEmpty
-                  ? 'Vui lòng nhập họ và tên'
-                  : null,
+              validator: AuthValidators.fullName,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 16),
             TextFormField(
               controller: _emailController,
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
               autofillHints: const [AutofillHints.email],
               decoration: AuthFormStyle.input('Email', Icons.email_outlined),
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'Vui lòng nhập email';
-                }
-                if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
-                    .hasMatch(value.trim())) {
-                  return 'Email không hợp lệ';
-                }
-                return null;
-              },
+              validator: AuthValidators.email,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 16),
             TextFormField(
               controller: _passwordController,
               obscureText: _obscurePassword,
@@ -172,28 +134,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
               decoration: AuthFormStyle.input(
                 'Mật khẩu (tối thiểu 6 ký tự)',
                 Icons.lock_outline,
-                suffix: IconButton(
-                  tooltip: _obscurePassword ? 'Hiện mật khẩu' : 'Ẩn mật khẩu',
-                  onPressed: () =>
+                suffix: PasswordVisibilityButton(
+                  obscured: _obscurePassword,
+                  onToggle: () =>
                       setState(() => _obscurePassword = !_obscurePassword),
-                  icon: Icon(
-                    _obscurePassword
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
-                    size: 19,
-                    color: const Color(0xFF858585),
-                  ),
                 ),
               ),
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Vui lòng nhập mật khẩu';
-                }
-                if (value.length < 6) return 'Mật khẩu phải từ 6 ký tự trở lên';
-                return null;
-              },
+              validator: AuthValidators.password,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 16),
             TextFormField(
               controller: _confirmPasswordController,
               obscureText: _obscureConfirmPassword,
@@ -204,31 +153,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
               decoration: AuthFormStyle.input(
                 'Xác nhận mật khẩu',
                 Icons.lock_outline,
-                suffix: IconButton(
-                  tooltip: _obscureConfirmPassword
-                      ? 'Hiện xác nhận mật khẩu'
-                      : 'Ẩn xác nhận mật khẩu',
-                  onPressed: () => setState(
+                suffix: PasswordVisibilityButton(
+                  obscured: _obscureConfirmPassword,
+                  showLabel: 'Hiện xác nhận mật khẩu',
+                  hideLabel: 'Ẩn xác nhận mật khẩu',
+                  onToggle: () => setState(
                     () => _obscureConfirmPassword = !_obscureConfirmPassword,
-                  ),
-                  icon: Icon(
-                    _obscureConfirmPassword
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
-                    size: 19,
-                    color: const Color(0xFF858585),
                   ),
                 ),
               ),
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Vui lòng xác nhận lại mật khẩu';
-                }
-                if (value != _passwordController.text) {
-                  return 'Mật khẩu xác nhận không trùng khớp';
-                }
-                return null;
-              },
+              validator: (value) => AuthValidators.confirmPassword(
+                value,
+                _passwordController.text,
+              ),
             ),
             const SizedBox(height: 16),
             Row(
@@ -236,35 +173,41 @@ class _RegisterScreenState extends State<RegisterScreen> {
               children: [
                 SizedBox(
                   width: 32,
-                  height: 48,
+                  height: 44,
                   child: Checkbox(
                     value: _agreeToTerms,
-                    activeColor: _primaryColor,
+                    activeColor: ShopTheme.primary,
                     semanticLabel: 'Đồng ý điều khoản',
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(2),
+                      borderRadius: BorderRadius.circular(4),
                     ),
                     onChanged: (value) =>
                         setState(() => _agreeToTerms = value ?? false),
                   ),
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: 6),
                 Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.only(top: 14),
+                    padding: const EdgeInsets.only(top: 12),
                     child: Text.rich(
                       TextSpan(
                         children: [
                           const TextSpan(text: 'Tôi đồng ý với '),
                           TextSpan(
                             text: 'Điều khoản dịch vụ',
-                            style: const TextStyle(color: _primaryColor),
+                            style: const TextStyle(
+                              color: ShopTheme.primary,
+                              fontWeight: FontWeight.w500,
+                            ),
                             recognizer: _termsRecognizer,
                           ),
                           const TextSpan(text: ' và '),
                           TextSpan(
                             text: 'Chính sách bảo mật',
-                            style: const TextStyle(color: _primaryColor),
+                            style: const TextStyle(
+                              color: ShopTheme.primary,
+                              fontWeight: FontWeight.w500,
+                            ),
                             recognizer: _privacyRecognizer,
                           ),
                         ],
@@ -272,14 +215,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       style: const TextStyle(
                         fontSize: 12,
                         height: 1.5,
-                        color: Color(0xFF666666),
+                        color: ShopTheme.muted,
                       ),
                     ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 20),
             AuthSubmitButton(
               label: 'Đăng ký',
               isLoading: _isLoading,

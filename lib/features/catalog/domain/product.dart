@@ -12,6 +12,8 @@ class Product {
     required this.reviewCount,
   });
 
+  static const _usdToVndRate = 25000;
+
   final String id;
   final String name;
   final String category;
@@ -23,21 +25,27 @@ class Product {
   final int reviewCount;
   final double rating;
 
+  int get discountPercent {
+    if (originalPrice <= price || originalPrice <= 0) return 0;
+    return ((originalPrice - price) / originalPrice * 100).round();
+  }
+
   factory Product.fromJson(Map<String, dynamic> json) {
     final rawPrice = (json['price'] as num?)?.toDouble() ?? 0.0;
-    // Quy đổi USD sang VND (tỉ giá ~25.000đ) theo chuẩn VND của ShopEasy
-    final vndPrice = (rawPrice * 25000).round();
+    final vndPrice = (rawPrice * _usdToVndRate).round();
 
-    final discountPercent =
-        (json['discountPercentage'] as num?)?.toDouble() ?? 0.0;
-    final originalVndPrice = discountPercent > 0
-        ? (vndPrice / (1 - (discountPercent / 100))).round()
+    final discount = (json['discountPercentage'] as num?)?.toDouble() ?? 0.0;
+    final originalVndPrice = (discount > 0 && discount < 100)
+        ? (vndPrice / (1 - (discount / 100))).round()
         : vndPrice;
 
     final thumbnail = json['thumbnail']?.toString() ?? '';
     final rawImages = json['images'] as List?;
     final images = rawImages != null
-        ? rawImages.map((e) => e.toString()).toList()
+        ? rawImages
+              .map((entry) => entry.toString())
+              .where((url) => url.isNotEmpty)
+              .toList()
         : <String>[];
 
     final imageUrl = thumbnail.isNotEmpty
@@ -45,8 +53,10 @@ class Product {
         : (images.isNotEmpty ? images.first : '');
 
     final imageUrls = images.isNotEmpty
-        ? images
-        : (imageUrl.isNotEmpty ? [imageUrl] : <String>[]);
+        ? List<String>.unmodifiable(images)
+        : List<String>.unmodifiable(
+            imageUrl.isNotEmpty ? [imageUrl] : const [],
+          );
 
     final reviews = json['reviews'] as List?;
     final reviewCount = reviews != null && reviews.isNotEmpty

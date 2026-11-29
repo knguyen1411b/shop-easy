@@ -7,6 +7,8 @@ import '../domain/product_repository.dart';
 class ApiProductRepository implements ProductRepository {
   ApiProductRepository(this._dio);
 
+  static const allCategory = 'Tất cả';
+
   final Dio _dio;
 
   @override
@@ -17,16 +19,17 @@ class ApiProductRepository implements ProductRepository {
     String? category,
   }) async {
     try {
-      String endpoint;
+      final trimmedQuery = query?.trim() ?? '';
       final queryParameters = <String, dynamic>{'limit': limit, 'skip': skip};
 
-      if (query != null && query.trim().isNotEmpty) {
+      final String endpoint;
+      if (trimmedQuery.isNotEmpty) {
         endpoint = '/products/search';
-        queryParameters['q'] = query.trim();
+        queryParameters['q'] = trimmedQuery;
       } else if (category != null &&
           category.isNotEmpty &&
-          category != 'Tất cả') {
-        endpoint = '/products/category/$category';
+          category != allCategory) {
+        endpoint = '/products/category/${Uri.encodeComponent(category)}';
       } else {
         endpoint = '/products';
       }
@@ -46,7 +49,7 @@ class ApiProductRepository implements ProductRepository {
         );
       }
 
-      final rawList = data['products'] as List? ?? [];
+      final rawList = data['products'] as List? ?? const [];
       final products = rawList
           .whereType<Map<String, dynamic>>()
           .map(Product.fromJson)
@@ -62,29 +65,29 @@ class ApiProductRepository implements ProductRepository {
         skip: actualSkip,
         limit: actualLimit,
       );
-    } on DioException catch (dioErr) {
+    } on DioException catch (error) {
       throw Exception(
-        dioErr.response?.data?['message']?.toString() ??
-            'Không thể tải danh sách sản phẩm từ máy chủ.',
+        _extractMessage(error, 'Không thể tải danh sách sản phẩm từ máy chủ.'),
       );
-    } catch (e) {
-      throw Exception('Lỗi khi tải sản phẩm: $e');
+    } catch (error) {
+      throw Exception('Lỗi khi tải sản phẩm: $error');
     }
   }
 
   @override
   Future<Product> fetchProductById(String id) async {
     try {
-      final res = await _dio.get<Map<String, dynamic>>('/products/$id');
+      final res = await _dio.get<Map<String, dynamic>>(
+        '/products/${Uri.encodeComponent(id)}',
+      );
       final data = res.data;
       if (data == null) {
         throw Exception('Không tìm thấy sản phẩm.');
       }
       return Product.fromJson(data);
-    } on DioException catch (dioErr) {
+    } on DioException catch (error) {
       throw Exception(
-        dioErr.response?.data?['message']?.toString() ??
-            'Không thể tải thông tin sản phẩm.',
+        _extractMessage(error, 'Không thể tải thông tin sản phẩm.'),
       );
     }
   }
@@ -92,15 +95,23 @@ class ApiProductRepository implements ProductRepository {
   @override
   Future<List<String>> fetchCategories() async {
     try {
-      final res = await _dio.get('/products/category-list');
+      final res = await _dio.get<dynamic>('/products/category-list');
       final data = res.data;
       if (data is List) {
-        final categories = data.map((e) => e.toString()).toList();
-        return ['Tất cả', ...categories];
+        final categories = data.map((entry) => entry.toString()).toList();
+        return [allCategory, ...categories];
       }
-      return ['Tất cả'];
+      return const [allCategory];
     } catch (_) {
-      return ['Tất cả'];
+      return const [allCategory];
     }
+  }
+
+  String _extractMessage(DioException error, String fallback) {
+    final body = error.response?.data;
+    if (body is Map && body['message'] != null) {
+      return body['message'].toString();
+    }
+    return fallback;
   }
 }

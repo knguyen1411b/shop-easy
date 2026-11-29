@@ -1,38 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:shop_easy/core/formatters/currency.dart';
 import 'package:shop_easy/core/theme/shop_theme.dart';
+import 'package:shop_easy/core/widgets/shop_network_image.dart';
+
+import '../../domain/product.dart';
 
 class ProductCard extends StatelessWidget {
   const ProductCard({
     super.key,
-    required this.name,
-    required this.imageUrl,
-    required this.price,
-    required this.originalPrice,
-    required this.rating,
-    required this.reviewCount,
+    required this.product,
     required this.isFavorite,
     required this.onFavorite,
     required this.onAddToCart,
     this.onTap,
   });
 
-  final VoidCallback? onTap;
-  final String name;
-  final String imageUrl;
-  final int price;
-  final int originalPrice;
-  final double rating;
-  final int reviewCount;
+  final Product product;
   final bool isFavorite;
   final VoidCallback onFavorite;
   final VoidCallback onAddToCart;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final discount = originalPrice > price && originalPrice > 0
-        ? ((originalPrice - price) / originalPrice * 100).round()
-        : 0;
+    final discount = product.discountPercent;
 
     return Card(
       margin: EdgeInsets.zero,
@@ -40,7 +31,7 @@ class ProductCard extends StatelessWidget {
       color: Colors.white,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(ShopTheme.radius),
         side: BorderSide.none,
       ),
       child: InkWell(
@@ -52,20 +43,9 @@ class ProductCard extends StatelessWidget {
               children: [
                 AspectRatio(
                   aspectRatio: 1.05,
-                  child: ColoredBox(
-                    color: const Color(0xFFF0F2F5),
-                    child: Image.network(
-                      imageUrl,
-                      fit: BoxFit.cover,
-                      semanticLabel: name,
-                      errorBuilder: (_, error, stack) => const Center(
-                        child: Icon(
-                          Icons.image_not_supported_outlined,
-                          size: 32,
-                          color: ShopTheme.muted,
-                        ),
-                      ),
-                    ),
+                  child: ShopNetworkImage(
+                    url: product.imageUrl,
+                    semanticLabel: product.name,
                   ),
                 ),
                 if (discount > 0)
@@ -114,7 +94,7 @@ class ProductCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      name,
+                      product.name,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -131,10 +111,10 @@ class ProductCard extends StatelessWidget {
                         const Icon(
                           Icons.star_rounded,
                           size: 16,
-                          color: Color(0xFF986515),
+                          color: ShopTheme.warning,
                         ),
                         Text(
-                          '${rating.toStringAsFixed(1)} ($reviewCount)',
+                          '${product.rating.toStringAsFixed(1)} (${product.reviewCount})',
                           style: const TextStyle(
                             fontSize: 12,
                             color: ShopTheme.muted,
@@ -147,7 +127,7 @@ class ProductCard extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
                       child: Text(
-                        formatPrice(price),
+                        formatPrice(product.price),
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w600,
@@ -155,7 +135,9 @@ class ProductCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      originalPrice > price ? formatPrice(originalPrice) : ' ',
+                      product.originalPrice > product.price
+                          ? formatPrice(product.originalPrice)
+                          : ' ',
                       style: const TextStyle(
                         fontSize: 12,
                         color: ShopTheme.muted,

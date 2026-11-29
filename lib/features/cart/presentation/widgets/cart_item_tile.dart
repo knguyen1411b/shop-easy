@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shop_easy/core/formatters/currency.dart';
 import 'package:shop_easy/core/theme/shop_theme.dart';
+import 'package:shop_easy/core/widgets/shop_network_image.dart';
 import 'package:shop_easy/core/widgets/shop_surface.dart';
 
 import '../../domain/cart_item.dart';
@@ -12,9 +13,11 @@ class CartItemTile extends StatelessWidget {
     required this.onQuantityChanged,
     required this.onDelete,
   });
+
   final CartItem item;
   final ValueChanged<int> onQuantityChanged;
   final VoidCallback onDelete;
+
   @override
   Widget build(BuildContext context) => ShopSurface(
     padding: const EdgeInsets.all(16),
@@ -22,24 +25,14 @@ class CartItemTile extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: Image.network(
-            item.imageUrl,
+          borderRadius: BorderRadius.circular(ShopTheme.controlRadius),
+          child: ShopNetworkImage(
+            url: item.imageUrl,
             width: 72,
             height: 88,
-            fit: BoxFit.cover,
             semanticLabel: item.name,
-            errorBuilder: (_, error, stack) => const SizedBox(
-              width: 72,
-              height: 88,
-              child: ColoredBox(
-                color: ShopTheme.background,
-                child: Icon(
-                  Icons.image_not_supported_outlined,
-                  color: ShopTheme.muted,
-                ),
-              ),
-            ),
+            placeholderColor: ShopTheme.background,
+            fallbackIconSize: 24,
           ),
         ),
         const SizedBox(width: 16),
@@ -62,33 +55,10 @@ class CartItemTile extends StatelessWidget {
                 runSpacing: 8,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      border: Border.all(color: ShopTheme.border),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          tooltip: 'Giảm số lượng ${item.name}',
-                          onPressed: item.quantity > 1
-                              ? () => onQuantityChanged(item.quantity - 1)
-                              : null,
-                          icon: const Icon(Icons.remove, size: 16),
-                        ),
-                        Text(
-                          '${item.quantity}',
-                          semanticsLabel:
-                              'Số lượng ${item.name}: ${item.quantity}',
-                        ),
-                        IconButton(
-                          tooltip: 'Tăng số lượng ${item.name}',
-                          onPressed: () => onQuantityChanged(item.quantity + 1),
-                          icon: const Icon(Icons.add, size: 16),
-                        ),
-                      ],
-                    ),
+                  _QuantityStepper(
+                    itemName: item.name,
+                    quantity: item.quantity,
+                    onChanged: onQuantityChanged,
                   ),
                   IconButton(
                     tooltip: 'Xóa ${item.name}',
@@ -108,6 +78,42 @@ class CartItemTile extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _QuantityStepper extends StatelessWidget {
+  const _QuantityStepper({
+    required this.itemName,
+    required this.quantity,
+    required this.onChanged,
+  });
+
+  final String itemName;
+  final int quantity;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      border: Border.all(color: ShopTheme.border),
+      borderRadius: BorderRadius.circular(ShopTheme.controlRadius),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          tooltip: 'Giảm số lượng $itemName',
+          onPressed: quantity > 1 ? () => onChanged(quantity - 1) : null,
+          icon: const Icon(Icons.remove, size: 16),
+        ),
+        Text('$quantity', semanticsLabel: 'Số lượng $itemName: $quantity'),
+        IconButton(
+          tooltip: 'Tăng số lượng $itemName',
+          onPressed: () => onChanged(quantity + 1),
+          icon: const Icon(Icons.add, size: 16),
         ),
       ],
     ),

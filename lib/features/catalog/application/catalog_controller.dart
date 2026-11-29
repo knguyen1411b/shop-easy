@@ -6,10 +6,13 @@ import '../domain/product_repository.dart';
 class CatalogController extends ChangeNotifier {
   CatalogController(this._repository);
 
+  static const allCategory = 'Tất cả';
+  static const _pageSize = 12;
+
   final ProductRepository _repository;
 
   List<Product> _products = [];
-  List<String> _categories = ['Tất cả'];
+  List<String> _categories = const [allCategory];
   final Set<String> _favorites = {};
 
   bool _disposed = false;
@@ -17,16 +20,17 @@ class CatalogController extends ChangeNotifier {
   bool isLoadingMore = false;
   String? error;
 
+  int _requestId = 0;
   int _total = 0;
   int _skip = 0;
-  final int _limit = 12;
+  bool _hasMore = false;
   String _currentQuery = '';
-  String _currentCategory = 'Tất cả';
+  String _currentCategory = allCategory;
 
   List<Product> get products => List.unmodifiable(_products);
   List<String> get categories => List.unmodifiable(_categories);
   int get total => _total;
-  bool get hasMore => _products.length < _total;
+  bool get hasMore => _hasMore;
   String get currentCategory => _currentCategory;
   String get currentQuery => _currentQuery;
 
@@ -40,8 +44,9 @@ class CatalogController extends ChangeNotifier {
   }
 
   Future<void> load({bool refreshCategories = true}) async {
-    if (isLoading) return;
+    final requestId = ++_requestId;
     isLoading = true;
+    isLoadingMore = false;
     error = null;
     _skip = 0;
     notifyListeners();
@@ -49,26 +54,27 @@ class CatalogController extends ChangeNotifier {
     try {
       if (refreshCategories) {
         final fetchedCategories = await _repository.fetchCategories();
-        if (_disposed) return;
+        if (_isStale(requestId)) return;
         _categories = fetchedCategories;
       }
 
       final page = await _repository.fetchProducts(
-        limit: _limit,
+        limit: _pageSize,
         skip: 0,
         query: _currentQuery,
         category: _currentCategory,
       );
 
-      if (_disposed) return;
+      if (_isStale(requestId)) return;
       _products = List.of(page.products);
       _total = page.total;
       _skip = page.products.length;
-    } catch (e) {
-      if (_disposed) return;
+      _hasMore = page.products.isNotEmpty && _products.length < _total;
+    } catch (_) {
+      if (_isStale(requestId)) return;
       error = 'Không thể tải danh sách sản phẩm. Vui lòng thử lại.';
     } finally {
-      if (!_disposed) {
+      if (!_isStale(requestId)) {
         isLoading = false;
         notifyListeners();
       }
@@ -76,26 +82,28 @@ class CatalogController extends ChangeNotifier {
   }
 
   Future<void> loadMore() async {
-    if (isLoading || isLoadingMore || !hasMore) return;
+    if (isLoading || isLoadingMore || !_hasMore) return;
+    final requestId = _requestId;
     isLoadingMore = true;
     notifyListeners();
 
     try {
       final page = await _repository.fetchProducts(
-        limit: _limit,
+        limit: _pageSize,
         skip: _skip,
         query: _currentQuery,
         category: _currentCategory,
       );
 
-      if (_disposed) return;
+      if (_isStale(requestId)) return;
       _products.addAll(page.products);
       _skip += page.products.length;
       _total = page.total;
+      _hasMore = page.products.isNotEmpty && _products.length < _total;
     } catch (_) {
-      // Giữ danh sách hiện có khi tải thêm thất bại
+      // Giữ danh sách hiện có khi tải thêm thất bại.
     } finally {
-      if (!_disposed) {
+      if (!_isStale(requestId)) {
         isLoadingMore = false;
         notifyListeners();
       }
@@ -103,16 +111,23 @@ class CatalogController extends ChangeNotifier {
   }
 
   void search(String query) {
-    if (_currentQuery == query.trim()) return;
-    _currentQuery = query.trim();
+    final normalized = query.trim();
+    if (_currentQuery == normalized) return;
+    _currentQuery = normalized;
+    if (normalized.isNotEmpty) {
+      _currentCategory = allCategory;
+    }
     load(refreshCategories: false);
   }
 
   void selectCategory(String category) {
-    if (_currentCategory == category) return;
+    if (_currentCategory == category && _currentQuery.isEmpty) return;
     _currentCategory = category;
+    _currentQuery = '';
     load(refreshCategories: false);
   }
+
+  bool _isStale(int requestId) => _disposed || requestId != _requestId;
 
   @override
   void dispose() {

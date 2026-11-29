@@ -7,7 +7,9 @@ import '../../domain/dashboard_overview.dart';
 
 class DashboardMetrics extends StatelessWidget {
   const DashboardMetrics({super.key, required this.overview});
+
   final DashboardOverview overview;
+
   @override
   Widget build(BuildContext context) {
     final metrics = [
@@ -40,6 +42,7 @@ class DashboardMetrics extends StatelessWidget {
         icon: Icons.inventory_2_outlined,
       ),
     ];
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final columns = constraints.maxWidth >= 850
@@ -48,6 +51,7 @@ class DashboardMetrics extends StatelessWidget {
             ? 1
             : 2;
         final width = (constraints.maxWidth - (columns - 1) * 16) / columns;
+
         return Wrap(
           spacing: 16,
           runSpacing: 16,
@@ -55,79 +59,88 @@ class DashboardMetrics extends StatelessWidget {
             for (final metric in metrics)
               SizedBox(
                 width: width,
-                child: ShopSurface(
-                  color: metric.featured ? ShopTheme.navy : Colors.white,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ConstrainedBox(
-                        constraints: BoxConstraints(
-                          minHeight: columns == 2 ? 36 : 18,
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                metric.label,
-                                style: TextStyle(
-                                  color: metric.featured
-                                      ? Colors.white70
-                                      : ShopTheme.muted,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Icon(
-                              metric.icon,
-                              size: 18,
-                              color: metric.featured
-                                  ? Colors.white70
-                                  : ShopTheme.muted,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      SizedBox(
-                        height: MediaQuery.textScalerOf(context).scale(42),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            metric.value,
-                            style: TextStyle(
-                              fontSize: 28,
-                              fontWeight: FontWeight.w600,
-                              color: metric.featured
-                                  ? Colors.white
-                                  : ShopTheme.navy,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      ConstrainedBox(
-                        constraints: BoxConstraints(
-                          minHeight: columns == 2 ? 54 : 18,
-                        ),
-                        child: Text(
-                          metric.hint,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: metric.featured
-                                ? Colors.white70
-                                : ShopTheme.muted,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                child: _MetricCard(
+                  label: metric.label,
+                  value: metric.value,
+                  hint: metric.hint,
+                  icon: metric.icon,
+                  featured: metric.featured,
+                  compactGrid: columns == 2,
                 ),
               ),
           ],
         );
       },
+    );
+  }
+}
+
+class _MetricCard extends StatelessWidget {
+  const _MetricCard({
+    required this.label,
+    required this.value,
+    required this.hint,
+    required this.icon,
+    required this.featured,
+    required this.compactGrid,
+  });
+
+  final String label;
+  final String value;
+  final String hint;
+  final IconData icon;
+  final bool featured;
+  final bool compactGrid;
+
+  @override
+  Widget build(BuildContext context) {
+    final secondaryColor = featured ? Colors.white70 : ShopTheme.muted;
+    return ShopSurface(
+      color: featured ? ShopTheme.navy : Colors.white,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(minHeight: compactGrid ? 36 : 18),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    style: TextStyle(color: secondaryColor, fontSize: 12),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Icon(icon, size: 18, color: secondaryColor),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: MediaQuery.textScalerOf(context).scale(42),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                value,
+                style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w600,
+                  color: featured ? Colors.white : ShopTheme.navy,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          ConstrainedBox(
+            constraints: BoxConstraints(minHeight: compactGrid ? 54 : 18),
+            child: Text(
+              hint,
+              style: TextStyle(fontSize: 12, color: secondaryColor),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

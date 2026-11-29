@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:shop_easy/core/theme/shop_theme.dart';
+import 'package:shop_easy/core/widgets/shop_network_image.dart';
 
 class CatalogIntro extends StatelessWidget {
   const CatalogIntro({super.key, this.imageUrl});
+
   final String? imageUrl;
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
@@ -41,17 +44,16 @@ class CatalogIntro extends StatelessWidget {
                 ],
               ),
             ),
-            if (imageUrl != null) ...[
+            if (imageUrl != null && imageUrl!.isNotEmpty) ...[
               SizedBox(width: small ? 16 : 36),
               ClipRRect(
                 borderRadius: BorderRadius.circular(18),
-                child: Image.network(
-                  imageUrl!,
+                child: ShopNetworkImage(
+                  url: imageUrl!,
                   width: small ? 92 : 200,
                   height: small ? 108 : 164,
-                  fit: BoxFit.cover,
                   semanticLabel: 'Sản phẩm ShopEasy',
-                  errorBuilder: (_, error, stack) => const SizedBox.shrink(),
+                  placeholderColor: ShopTheme.background,
                 ),
               ),
             ],

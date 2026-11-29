@@ -13,8 +13,13 @@ abstract final class ShopTheme {
     BoxShadow(color: Color(0x061E305C), offset: Offset(0, 6), blurRadius: 24),
   ];
   static const success = Color(0xFF087859);
+  static const successSoft = Color(0xFFE7F6F0);
+  static const warning = Color(0xFF986515);
   static const danger = Color(0xFFB42318);
+  static const dangerSoft = Color(0xFFFEECEB);
+  static const imagePlaceholder = Color(0xFFF0F2F5);
   static const radius = 20.0;
+  static const controlRadius = 12.0;
 
   static ThemeData get light {
     final scheme = ColorScheme.fromSeed(seedColor: primary).copyWith(

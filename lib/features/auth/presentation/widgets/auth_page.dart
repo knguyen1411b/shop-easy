@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shop_easy/core/theme/shop_theme.dart';
 import 'package:shop_easy/core/widgets/shop_easy_logo.dart';
+import 'package:shop_easy/core/widgets/shop_network_image.dart';
 
 class AuthPage extends StatelessWidget {
   const AuthPage({
@@ -11,9 +12,13 @@ class AuthPage extends StatelessWidget {
     required this.footer,
     this.showBack = true,
   });
-  final String title, description;
-  final Widget child, footer;
+
+  final String title;
+  final String description;
+  final Widget child;
+  final Widget footer;
   final bool showBack;
+
   @override
   Widget build(BuildContext context) {
     final desktop = MediaQuery.sizeOf(context).width >= 960;
@@ -48,6 +53,7 @@ class AuthPage extends StatelessWidget {
         ],
       ),
     );
+
     return Scaffold(
       backgroundColor: ShopTheme.background,
       appBar: showBack
@@ -89,6 +95,10 @@ class AuthPage extends StatelessWidget {
 
 class _AuthBrandPanel extends StatelessWidget {
   const _AuthBrandPanel();
+
+  static const _heroImageUrl =
+      'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800&q=85&fit=crop';
+
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(36),
@@ -112,21 +122,16 @@ class _AuthBrandPanel extends StatelessWidget {
         ),
         const SizedBox(height: 32),
         ClipRRect(
-          borderRadius: BorderRadius.circular(20),
-          child: AspectRatio(
+          borderRadius: BorderRadius.circular(ShopTheme.radius),
+          child: const AspectRatio(
             aspectRatio: 1.35,
-            child: Image.network(
-              'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800&q=85&fit=crop',
-              fit: BoxFit.cover,
+            child: ShopNetworkImage(
+              url: _heroImageUrl,
               semanticLabel: 'Tai nghe trong danh mục ShopEasy',
-              errorBuilder: (_, error, stack) => const ColoredBox(
-                color: ShopTheme.softBlue,
-                child: Icon(
-                  Icons.headphones_outlined,
-                  size: 80,
-                  color: ShopTheme.primary,
-                ),
-              ),
+              placeholderColor: ShopTheme.softBlue,
+              fallbackIcon: Icons.headphones_outlined,
+              fallbackIconSize: 80,
+              fallbackIconColor: ShopTheme.primary,
             ),
           ),
         ),

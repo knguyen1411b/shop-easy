@@ -5,21 +5,22 @@ class AuthInterceptor extends Interceptor {
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
-    if (token != null && token!.isNotEmpty) {
-      options.headers['Authorization'] = 'Bearer $token';
+    final currentToken = token;
+    if (currentToken != null && currentToken.isNotEmpty) {
+      options.headers['Authorization'] = 'Bearer $currentToken';
     }
     super.onRequest(options, handler);
   }
 }
 
 class ApiClient {
-  ApiClient({String baseUrl = 'https://dummyjson.com'})
+  ApiClient({String baseUrl = defaultBaseUrl})
     : authInterceptor = AuthInterceptor(),
       dio = Dio(
         BaseOptions(
           baseUrl: baseUrl,
-          connectTimeout: const Duration(seconds: 15),
-          receiveTimeout: const Duration(seconds: 15),
+          connectTimeout: _timeout,
+          receiveTimeout: _timeout,
           headers: const {
             'Content-Type': 'application/json',
             'Accept': 'application/json',
@@ -29,33 +30,13 @@ class ApiClient {
     dio.interceptors.add(authInterceptor);
   }
 
+  static const defaultBaseUrl = 'https://dummyjson.com';
+  static const _timeout = Duration(seconds: 15);
+
   final Dio dio;
   final AuthInterceptor authInterceptor;
 
   void setToken(String? token) {
     authInterceptor.token = token;
   }
-}
-
-Dio createApiClient({
-  String baseUrl = 'https://dummyjson.com',
-  AuthInterceptor? authInterceptor,
-}) {
-  final dio = Dio(
-    BaseOptions(
-      baseUrl: baseUrl,
-      connectTimeout: const Duration(seconds: 15),
-      receiveTimeout: const Duration(seconds: 15),
-      headers: const {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      },
-    ),
-  );
-
-  if (authInterceptor != null) {
-    dio.interceptors.add(authInterceptor);
-  }
-
-  return dio;
 }

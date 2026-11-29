@@ -12,10 +12,13 @@ class ProductGrid extends StatelessWidget {
     required this.onFavorite,
     required this.onAddToCart,
   });
+
   final List<Product> products;
   final bool Function(String) isFavorite;
-  final ValueChanged<Product> onOpen, onAddToCart;
+  final ValueChanged<Product> onOpen;
+  final ValueChanged<Product> onAddToCart;
   final ValueChanged<String> onFavorite;
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
@@ -42,18 +45,11 @@ class ProductGrid extends StatelessWidget {
           final product = products[index];
           return ProductCard(
             key: ValueKey(product.id),
-            onTap: () => onOpen(product),
-            name: product.name,
-            imageUrl: product.imageUrl,
-            price: product.price,
-            originalPrice: product.originalPrice,
-            rating: product.rating,
-            reviewCount: product.reviewCount,
+            product: product,
             isFavorite: isFavorite(product.id),
+            onTap: () => onOpen(product),
             onFavorite: () => onFavorite(product.id),
-            onAddToCart: () {
-              onAddToCart(product);
-            },
+            onAddToCart: () => onAddToCart(product),
           );
         },
       );

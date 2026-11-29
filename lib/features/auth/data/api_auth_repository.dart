@@ -21,13 +21,10 @@ class ApiAuthRepository implements AuthRepository {
     required String password,
   }) async {
     try {
+      final username = await _resolveUsername(identifier.trim());
       final res = await _dio.post<Map<String, dynamic>>(
         '/auth/login',
-        data: {
-          'username': identifier.trim(),
-          'password': password.trim(),
-          'expiresInMins': 60,
-        },
+        data: {'username': username, 'password': password, 'expiresInMins': 60},
       );
 
       final data = res.data;
@@ -37,38 +34,15 @@ class ApiAuthRepository implements AuthRepository {
 
       final user = AuthUser.fromJson(data);
       _currentUser = user;
+      authInterceptor?.token = user.token;
 
-      if (authInterceptor != null && user.token != null) {
-        authInterceptor!.token = user.token;
-      }
-
-      try {
-        final profileRes = await _dio.get<Map<String, dynamic>>('/auth/me');
-        if (profileRes.data != null) {
-          _currentUser = AuthUser.fromJson(profileRes.data!, token: user.token);
-          return _currentUser!;
-        }
-      } catch (_) {}
-
-      return user;
-    } on DioException catch (dioErr) {
-      if (dioErr.response?.statusCode == 400 ||
-          dioErr.response?.statusCode == 401) {
-        final rawMessage = dioErr.response?.data is Map
-            ? dioErr.response?.data['message']?.toString()
-            : null;
-
-        final message =
-            (rawMessage == 'Invalid credentials' || rawMessage == null)
-            ? 'Tên đăng nhập hoặc mật khẩu không chính xác.'
-            : rawMessage;
-
-        throw AuthFailure(message);
-      }
-      throw const AuthFailure('Lỗi kết nối mạng. Vui lòng kiểm tra lại.');
-    } catch (e) {
-      if (e is AuthFailure) rethrow;
-      throw AuthFailure(e.toString());
+      final profile = await fetchProfile();
+      return profile ?? user;
+    } on DioException catch (error) {
+      throw _mapDioError(error);
+    } catch (error) {
+      if (error is AuthFailure) rethrow;
+      throw const AuthFailure('Không thể đăng nhập. Vui lòng thử lại.');
     }
   }
 
@@ -79,20 +53,28 @@ class ApiAuthRepository implements AuthRepository {
     required String password,
   }) async {
     try {
-      final names = name.trim().split(' ');
-      final firstName = names.first;
-      final lastName = names.length > 1 ? names.sublist(1).join(' ') : '';
+      final parts = name.trim().split(RegExp(r'\s+'));
+      final firstName = parts.first;
+      final lastName = parts.length > 1 ? parts.sublist(1).join(' ') : '';
 
-      await _dio.post(
+      await _dio.post<Map<String, dynamic>>(
         '/users/add',
         data: {
           'firstName': firstName,
           'lastName': lastName,
-          'email': email,
+          'email': email.trim(),
           'password': password,
         },
       );
-    } catch (_) {}
+    } on DioException catch (error) {
+      throw _mapDioError(
+        error,
+        fallback: 'Không thể đăng ký lúc này. Vui lòng thử lại.',
+      );
+    } catch (error) {
+      if (error is AuthFailure) rethrow;
+      throw const AuthFailure('Không thể đăng ký lúc này. Vui lòng thử lại.');
+    }
   }
 
   @override
@@ -103,9 +85,7 @@ class ApiAuthRepository implements AuthRepository {
   @override
   Future<void> signOut() async {
     _currentUser = null;
-    if (authInterceptor != null) {
-      authInterceptor!.token = null;
-    }
+    authInterceptor?.token = null;
   }
 
   @override
@@ -121,5 +101,56 @@ class ApiAuthRepository implements AuthRepository {
     } catch (_) {
       return _currentUser;
     }
+  }
+
+  /// DummyJSON `/auth/login` accepts username only, so email/phone inputs
+  /// are resolved to their username via `/users/filter` first.
+  Future<String> _resolveUsername(String identifier) async {
+    final String? filterKey;
+    if (identifier.contains('@')) {
+      filterKey = 'email';
+    } else if (_looksLikePhone(identifier)) {
+      filterKey = 'phone';
+    } else {
+      filterKey = null;
+    }
+
+    if (filterKey == null) return identifier;
+
+    final res = await _dio.get<Map<String, dynamic>>(
+      '/users/filter',
+      queryParameters: {'key': filterKey, 'value': identifier},
+    );
+    final users = res.data?['users'];
+    if (users is List && users.isNotEmpty) {
+      final first = users.first;
+      if (first is Map<String, dynamic>) {
+        final matchedUsername = first['username']?.toString();
+        if (matchedUsername != null && matchedUsername.isNotEmpty) {
+          return matchedUsername;
+        }
+      }
+    }
+    return identifier;
+  }
+
+  bool _looksLikePhone(String value) =>
+      RegExp(r'^[+\d][\d\s\-().]{5,}$').hasMatch(value);
+
+  AuthFailure _mapDioError(
+    DioException error, {
+    String fallback = 'Lỗi kết nối mạng. Vui lòng kiểm tra lại.',
+  }) {
+    final statusCode = error.response?.statusCode;
+    if (statusCode == 400 || statusCode == 401) {
+      final body = error.response?.data;
+      final rawMessage = body is Map ? body['message']?.toString() : null;
+      final message =
+          (rawMessage == null || rawMessage == 'Invalid credentials')
+          ? 'Tên đăng nhập hoặc mật khẩu không chính xác.'
+          : rawMessage;
+      return AuthFailure(message);
+    }
+    return AuthFailure(fallback);
   }
 }
