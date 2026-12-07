@@ -24,10 +24,8 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _rememberMe = true;
   bool _isLoading = false;
 
+  static const _demoUsername = 'emilys';
   static const _demoPassword = 'emilyspass';
-  static const _demoAccounts = [
-    (label: 'User: emilys', value: 'emilys', icon: Icons.person),
-  ];
 
   bool get _canSubmit =>
       !_isLoading &&
@@ -170,62 +168,65 @@ class _LoginScreenState extends State<LoginScreen> {
               ],
             ),
             const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: ShopTheme.softBlue.withValues(alpha: 0.6),
+            Material(
+              color: ShopTheme.softBlue.withValues(alpha: 0.65),
+              shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(ShopTheme.controlRadius),
-                border: Border.all(
-                  color: ShopTheme.primary.withValues(alpha: 0.15),
+                side: BorderSide(
+                  color: ShopTheme.primary.withValues(alpha: 0.16),
                 ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Row(
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: _isLoading
+                    ? null
+                    : () => setState(() {
+                        _accountCtrl.text = _demoUsername;
+                        _passwordCtrl.text = _demoPassword;
+                      }),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  child: Row(
                     children: [
-                      Icon(
-                        Icons.info_outline,
-                        size: 16,
-                        color: ShopTheme.primary,
+                      CircleAvatar(
+                        radius: 16,
+                        backgroundColor: ShopTheme.surface,
+                        child: const Icon(
+                          Icons.person_outline,
+                          size: 18,
+                          color: ShopTheme.primary,
+                        ),
                       ),
-                      SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          'Tài khoản mẫu (Mật khẩu: $_demoPassword):',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: ShopTheme.primary,
-                          ),
+                      const SizedBox(width: 10),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Tài khoản mẫu',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: ShopTheme.primary,
+                              ),
+                            ),
+                            SizedBox(height: 2),
+                            Text(
+                              '$_demoUsername • $_demoPassword',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: ShopTheme.muted,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    children: [
-                      for (final sample in _demoAccounts)
-                        ActionChip(
-                          avatar: Icon(
-                            sample.icon,
-                            size: 14,
-                            color: ShopTheme.primary,
-                          ),
-                          label: Text(
-                            sample.label,
-                            style: const TextStyle(fontSize: 11),
-                          ),
-                          onPressed: () => setState(() {
-                            _accountCtrl.text = sample.value;
-                            _passwordCtrl.text = _demoPassword;
-                          }),
-                        ),
-                    ],
-                  ),
-                ],
+                ),
               ),
             ),
             const SizedBox(height: 16),
