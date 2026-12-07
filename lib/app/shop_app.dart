@@ -11,7 +11,6 @@ import '../features/catalog/product_service.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/settings/settings_screen.dart';
 
-/// Cung cấp các repository dùng chung cho toàn ứng dụng.
 class AppDependencies extends InheritedWidget {
   const AppDependencies({
     super.key,

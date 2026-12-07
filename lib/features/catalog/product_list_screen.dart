@@ -8,6 +8,7 @@ import '../../core/shop_theme.dart';
 import '../../core/shop_widgets.dart';
 import '../cart/cart_controller.dart';
 import '../cart/cart_screen.dart';
+import 'product.dart';
 import 'product_detail_screen.dart';
 import 'product_service.dart';
 
@@ -421,7 +422,7 @@ class _ProductCard extends StatelessWidget {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: ShopTheme.surface,
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
@@ -439,7 +440,9 @@ class _ProductCard extends StatelessWidget {
                   right: 4,
                   child: IconButton.filledTonal(
                     tooltip: isFavorite ? 'Bỏ yêu thích' : 'Yêu thích',
-                    style: IconButton.styleFrom(backgroundColor: Colors.white),
+                    style: IconButton.styleFrom(
+                      backgroundColor: ShopTheme.surface,
+                    ),
                     onPressed: onFavorite,
                     icon: Icon(
                       isFavorite ? Icons.favorite : Icons.favorite_border,

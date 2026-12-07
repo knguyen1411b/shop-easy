@@ -10,21 +10,31 @@ class ShopSurface extends StatelessWidget {
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(24),
-    this.color = Colors.white,
+    this.color = ShopTheme.surface,
+    this.borderColor = ShopTheme.border,
+    this.borderWidth = ShopTheme.surfaceBorderWidth,
+    this.radius = ShopTheme.radius,
+    this.shadow = ShopTheme.surfaceShadow,
   });
 
   final Widget child;
   final Color color;
+  final Color borderColor;
+  final double borderWidth;
+  final double radius;
+  final List<BoxShadow>? shadow;
   final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
     padding: padding,
-    decoration: BoxDecoration(
+    decoration: ShopTheme.surfaceDecoration(
       color: color,
-      borderRadius: BorderRadius.circular(ShopTheme.radius),
-      boxShadow: ShopTheme.surfaceShadow,
+      radius: radius,
+      borderColor: borderColor,
+      borderWidth: borderWidth,
+      shadow: shadow,
     ),
     child: child,
   );
@@ -96,7 +106,7 @@ class ShopEasyLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = light ? Colors.white : ShopTheme.primary;
+    final color = light ? ShopTheme.onPrimary : ShopTheme.primary;
     return Semantics(
       label: 'ShopEasy',
       image: true,
@@ -294,7 +304,7 @@ class UserAvatar extends StatelessWidget {
     this.imageUrl = '',
     this.radius = 24,
     this.backgroundColor = ShopTheme.primary,
-    this.foregroundColor = Colors.white,
+    this.foregroundColor = ShopTheme.onPrimary,
   });
 
   final String initials;

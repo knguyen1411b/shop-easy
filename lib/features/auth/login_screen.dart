@@ -27,12 +27,6 @@ class _LoginScreenState extends State<LoginScreen> {
   static const _demoPassword = 'emilyspass';
   static const _demoAccounts = [
     (label: 'User: emilys', value: 'emilys', icon: Icons.person),
-    (
-      label: 'Email mẫu',
-      value: 'emily.johnson@x.dummyjson.com',
-      icon: Icons.email,
-    ),
-    (label: 'SĐT mẫu', value: '+81 965-431-3024', icon: Icons.phone),
   ];
 
   bool get _canSubmit =>

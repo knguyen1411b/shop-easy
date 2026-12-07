@@ -4,6 +4,7 @@ import '../../core/formatters.dart';
 import '../../core/shop_theme.dart';
 import '../../core/shop_widgets.dart';
 import 'cart_controller.dart';
+import 'cart_item.dart';
 
 class CartScreen extends StatelessWidget {
   const CartScreen({
@@ -333,12 +334,10 @@ class _CartSummary extends StatelessWidget {
     final threshold = formatPrice(CartTotals.freeShippingThreshold);
     final fee = formatPrice(CartTotals.shippingFee);
 
-    return Container(
+    return ShopSurface(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: ShopTheme.softBlue,
-        borderRadius: BorderRadius.circular(ShopTheme.radius),
-      ),
+      color: ShopTheme.softBlue,
+      shadow: const [],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

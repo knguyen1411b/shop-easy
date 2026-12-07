@@ -5,6 +5,7 @@ import '../../core/formatters.dart';
 import '../../core/shop_theme.dart';
 import '../../core/shop_widgets.dart';
 import 'admin_service.dart';
+import 'dashboard_overview.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -268,7 +269,7 @@ class _DashboardMetrics extends StatelessWidget {
               SizedBox(
                 width: width,
                 child: ShopSurface(
-                  color: m.featured ? ShopTheme.navy : Colors.white,
+                  color: m.featured ? ShopTheme.navy : ShopTheme.surface,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -311,7 +312,9 @@ class _DashboardMetrics extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 28,
                               fontWeight: FontWeight.w600,
-                              color: m.featured ? Colors.white : ShopTheme.navy,
+                              color: m.featured
+                                  ? ShopTheme.onPrimary
+                                  : ShopTheme.navy,
                             ),
                           ),
                         ),

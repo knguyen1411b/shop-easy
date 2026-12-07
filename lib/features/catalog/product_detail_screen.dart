@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/formatters.dart';
 import '../../core/shop_theme.dart';
 import '../../core/shop_widgets.dart';
-import 'product_service.dart';
+import 'product.dart';
 
 class ProductDetailScreen extends StatefulWidget {
   const ProductDetailScreen({
@@ -99,7 +99,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         ),
       ),
       bottomNavigationBar: Material(
-        color: Colors.white,
+        color: ShopTheme.surface,
         child: SafeArea(
           top: false,
           child: PageWidth(

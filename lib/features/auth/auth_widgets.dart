@@ -28,11 +28,7 @@ class AuthPage extends StatelessWidget {
     final desktop = MediaQuery.sizeOf(context).width >= 960;
     final form = Container(
       padding: EdgeInsets.all(desktop ? 36 : 24),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: ShopTheme.surfaceShadow,
-      ),
+      decoration: ShopTheme.surfaceDecoration(radius: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -118,7 +114,7 @@ class _AuthBrandPanel extends StatelessWidget {
             fontSize: 36,
             height: 1.35,
             fontWeight: FontWeight.w600,
-            color: Colors.white,
+            color: ShopTheme.onPrimary,
           ),
         ),
         const SizedBox(height: 32),
@@ -143,22 +139,10 @@ class _AuthBrandPanel extends StatelessWidget {
 
 abstract final class AuthFormStyle {
   static InputDecoration input(String label, IconData icon, {Widget? suffix}) =>
-      InputDecoration(
+      ShopTheme.inputDecoration(
         labelText: label,
-        labelStyle: const TextStyle(fontSize: 14, color: ShopTheme.muted),
-        prefixIcon: Icon(icon, size: 20, color: ShopTheme.muted),
+        prefixIcon: icon,
         suffixIcon: suffix,
-        filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 16,
-        ),
-        border: ShopTheme.inputBorder(ShopTheme.border),
-        enabledBorder: ShopTheme.inputBorder(ShopTheme.border),
-        focusedBorder: ShopTheme.inputBorder(ShopTheme.primary, width: 1.5),
-        errorBorder: ShopTheme.inputBorder(ShopTheme.danger),
-        focusedErrorBorder: ShopTheme.inputBorder(ShopTheme.danger, width: 1.5),
       );
 }
 
@@ -179,7 +163,7 @@ class AuthSubmitButton extends StatelessWidget {
     onPressed: isLoading ? null : onPressed,
     style: FilledButton.styleFrom(
       backgroundColor: ShopTheme.primary,
-      foregroundColor: Colors.white,
+      foregroundColor: ShopTheme.onPrimary,
       disabledBackgroundColor: ShopTheme.border,
       disabledForegroundColor: ShopTheme.muted,
       minimumSize: const Size.fromHeight(48),
